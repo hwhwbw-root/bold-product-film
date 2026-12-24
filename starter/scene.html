@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/kit/kit.css"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<div id="stage"></div><script type="module">
+import gsap from "/node_modules/gsap/index.js";
+import { createBag } from "/kit/bag3d.js";
+import { C, el, ramp, kick, expose } from "/kit/kit.js";
+import { rig, WIDE, mixCam, frame } from "/kit/camera.js";
+await document.fonts.load("800 300px Bricolage");
+const E = (n) => gsap.parseEase(n), stage = document.querySelector("#stage");
+const bg = el(`<div style="position:absolute;inset:0;background:${C.ink}"></div>`, stage);
+const say = (html, size, x, y) => el(`<div class="display" style="position:absolute;left:${x}px;top:${y}px;font-size:${size}px;line-height:.96;letter-spacing:-.045em;color:${C.cream};white-space:nowrap">${html}</div>`, stage);
+const small = say("You think it looks", 112, 100, 270), big = say("premium.", 300, 80, 420);
+const world = el(`<div style="position:absolute;left:0;top:0;width:0;height:0"></div>`, stage), cam = rig(world);
+const cv = document.createElement("canvas"); cv.style.cssText = "position:absolute;width:1050px;height:1050px;left:1010px;top:20px"; world.append(cv);
+const bag = await createBag({ canvas: cv, size: 1200 });
+expose(4, (t) => {
+  const fall = 1 - ramp(t, 0.3, 0.8, E("power3.in"));
+  cv.style.transform = `translateY(${-1200 * fall}px)`;
+  bag.render({ rx: 0.04, ry: -0.35 + ramp(t, 1.4, 2.2, E("power3.inOut")) * 0.5, rz: 0, squash: kick(t, 0.8, 0.1) });
+  small.style.opacity = ramp(t, 1.2, 1.45);
+  const slam = ramp(t, 1.9, 2.1, E("back.out(2)"));
+  big.style.cssText += `;opacity:${ramp(t, 1.9, 1.96)};transform-origin:0 50%;transform:scale(${1.35 - 0.35 * slam})`;
+  cam.set(mixCam(frame(1535, 545, 1535, 545, 1.12, 1.5), WIDE, ramp(t, 0.8, 1.5, E("expo.out"))), kick(t, 0.8, 12, 5, 12) + kick(t, 2.05, 9, 5, 12));
+});
+</script>

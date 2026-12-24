@@ -1,0 +1,86 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/kit/kit.css"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.t{position:absolute;white-space:nowrap;line-height:.96;letter-spacing:-.045em}
+.p{position:absolute;transform-origin:50% 100%;filter:drop-shadow(0 22px 18px rgba(28,26,23,.28))}
+svg{position:absolute;left:0;top:0;overflow:visible}
+svg text{font-family:Bricolage;font-weight:800;letter-spacing:-.035em}
+.sd{position:absolute;left:60px;bottom:28px;font:600 30px Hanken}
+</style><div id="stage"></div>
+<script type="module">
+import { createBag } from "/pack/yescafe3d.js";
+import { C, el, expose, rng, logoMark } from "/pack/kit-brands.js";
+await Promise.all([document.fonts.load("800 400px Bricolage"), document.fonts.load("600 32px Hanken")]);
+const stage = document.querySelector("#stage"), cv = document.createElement("canvas");
+const bag = await createBag({ canvas: cv, size: 1200 });
+const shot = async (rx, ry, rz) => { bag.render({ rx, ry, rz, squash: 0 }); const im = new Image(); im.src = cv.toDataURL("image/png"); await im.decode(); return im.src; };
+const A = await shot(0.05, -0.55, 0.12), B = await shot(0.04, 0.5, -0.14), F = await shot(0.03, -0.2, 0);
+const scenes = [];
+const scene = (bg, note) => { const n = el(`<div class="s" style="background:${bg}"></div>`, stage); scenes.push(n); if (note) el(`<div class="sd" style="color:${note}">Sample data</div>`, n); return n; };
+const say = (p, html, size, color, x, y, more = "") => el(`<div class="t display" style="font-size:${size}px;color:${color};left:${x}px;top:${y}px;${more}">${html}</div>`, p);
+const img = (p, src, x, y, h, rot = 0, more = "") => el(`<img class="p" src="${src}" style="left:${x}px;top:${y}px;height:${h}px;transform:translate(-50%,-100%) rotate(${rot}deg);${more}">`, p);
+const svg = (p, inner) => el(`<svg width="1920" height="1080" viewBox="0 0 1920 1080">${inner}</svg>`, p);
+const pk = (n) => `/pack/${n}.png`;
+
+{
+  const s = scene(C.ink);
+  say(s, "How do people really see your", 104, C.cream, 100, 150);
+  say(s, "brand?", 330, C.cream, 84, 350);
+  say(s, "packaging?", 330, C.cream, 84, 690, "opacity:.13");
+  img(s, A, 1530, 1130, 1050, 7);
+}
+{
+  const s = scene(C.paper, C.muted);
+  const w = el(`<div style="position:absolute;inset:0;transform:rotate(-4deg)"></div>`, s);
+  svg(w, `<path d="M-100 790H2020" stroke="${C.ink}" stroke-opacity=".5" stroke-width="12"/><text x="150" y="925" font-size="140" fill="${C.ink}">cheap</text><text x="1780" y="925" font-size="140" text-anchor="end" fill="${C.ink}">premium</text>`);
+  img(w, pk("basikal"), 300, 786, 390, -3); img(w, pk("starbuku"), 1610, 786, 390, 3);
+  svg(w, `<g stroke="${C.ink}" stroke-linecap="round" stroke-width="12"><path d="M520 560H700" opacity=".3"/><path d="M470 640H690" opacity=".5"/><path d="M540 720H700" opacity=".3"/></g>`);
+  img(w, B, 960, 860, 640, 9);
+  say(s, "Where would yours go?", 128, C.ink, 100, 70);
+}
+{
+  const s = scene(C.paper, C.muted);
+  svg(s, `<path d="M-40 540H1130M545 -40V1120" stroke="${C.ink}" stroke-opacity=".5" stroke-width="8"/><g font-size="84" fill="${C.ink}"><text x="30" y="515">cheap</text><text x="1120" y="515" text-anchor="end">premium</text><text x="520" y="92" text-anchor="end">modern</text><text x="575" y="1050">traditional</text></g>`);
+  for (const [n, x, y, r] of [["zuz", 330, 380, -2], ["supper", 150, 430, 2], ["basikal", 200, 960, -3], ["oldtaun", 700, 950, 2], ["starbuku", 985, 850, 3]]) img(s, pk(n), x, y, 250, r);
+  img(s, F, 850, 445, 350, 3);
+  say(s, "That's a", 130, C.ink, 1210, 330); say(s, "perception", 130, C.ink, 1210, 455); say(s, "map.", 260, C.rust, 1196, 560);
+}
+{
+  const s = scene(C.paper, C.muted);
+  svg(s, `<g transform="rotate(3 1400 500)"><path d="M1010 400H2100M1800 -80V1200" stroke="${C.ink}" stroke-opacity=".5" stroke-width="10"/><text x="1050" y="370" font-size="110" fill="${C.ink}">cheap</text></g>`);
+  const ph = el(`<div style="position:absolute;left:270px;top:350px;width:620px;height:1200px;border:22px solid ${C.ink};border-radius:90px;background:${C.paper};transform:perspective(1900px) rotateY(20deg) rotateX(7deg) rotate(-7deg);box-shadow:0 50px 70px rgba(28,26,23,.25)"></div>`, s);
+  say(ph, "Place the picture", 60, C.ink, 46, 56);
+  el(`<div style="position:absolute;left:40px;top:150px;width:496px;height:496px;border:5px solid ${C.rust};border-radius:26px;background:#fff"></div>`, ph);
+  el(`<div style="position:absolute;left:44px;top:396px;width:488px;height:4px;background:${C.ink};opacity:.3"></div>`, ph); el(`<div style="position:absolute;left:286px;top:154px;width:4px;height:488px;background:${C.ink};opacity:.3"></div>`, ph);
+  el(`<div style="position:absolute;left:54px;top:378px;font:600 30px Hanken;background:#fff;padding:0 6px">cheap</div>`, ph); el(`<div style="position:absolute;right:46px;top:378px;font:600 30px Hanken;background:#fff;padding:0 6px">premium</div>`, ph);
+  const q = (t) => { const a = [530, 860], b = [780, 130], c = [1430, 560]; return [0, 1].map((i) => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i]); };
+  let d = ""; for (let i = 0; i <= 26; i++) { const t = i / 26, [x, y] = q(t * 0.93); d += `<circle cx="${x}" cy="${y}" r="${5 + 25 * t ** 2.2}" fill="${C.ink}" opacity="${0.12 + 0.5 * t ** 2}"/>`; }
+  const [ex, ey] = q(1), [bx, by] = q(0.95), ang = (Math.atan2(ey - by, ex - bx) * 180) / Math.PI;
+  svg(s, d + `<ellipse cx="${ex}" cy="${ey}" rx="62" ry="38" fill="${C.ink}" transform="rotate(${ang} ${ex} ${ey})"/>`);
+  say(s, "One person.", 150, C.ink, 100, 60); say(s, "One dot.", 200, C.ink, 1010, 740);
+}
+{
+  const s = scene(C.rust, C.cream);
+  say(s, "Now you know", 150, C.cream, 100, 200); say(s, "what to", 300, C.cream, 88, 370); say(s, "fix.", 400, C.cream, 84, 620);
+  img(s, A, 1390, 1110, 860, -7);
+  svg(s, `<path d="M1500 420Q1560 380 1610 330" fill="none" stroke="${C.cream}" stroke-width="16" stroke-linecap="round"/><path d="M1632 306L1618 372L1568 322Z" fill="${C.cream}"/><circle cx="1720" cy="190" r="130" fill="none" stroke="${C.cream}" stroke-width="16" stroke-dasharray="58 36"/>`);
+}
+{
+  const s = scene(C.paper, C.muted);
+  const v = el(`<div style="position:absolute;inset:0;perspective:2100px;perspective-origin:50% 0%"></div>`, s);
+  const pl = el(`<div style="position:absolute;left:330px;top:55px;width:1500px;height:1500px;background:#fff;border:14px solid ${C.ink};border-radius:70px;transform:rotateX(60deg) rotateZ(-24deg);box-shadow:0 0 0 1px ${C.ink},-26px 34px 0 #d9d1c4"></div>`, v);
+  svg(pl, `<path d="M0 736H1472M736 0V1472" stroke="${C.ink}" stroke-opacity=".45" stroke-width="12"/><g font-size="120" fill="${C.ink}"><text x="40" y="700">cheap</text><text x="1430" y="700" text-anchor="end">premium</text><text x="770" y="130">modern</text><text x="770" y="1430">traditional</text></g><circle cx="1090" cy="370" r="170" fill="${C.rust}" fill-opacity=".12" stroke="${C.rust}" stroke-width="18" stroke-dasharray="64 42"/>`);
+  const spots = [["zuz", 440, 230], ["supper", 200, 480], ["starbuku", 1250, 1000], ["basikal", 230, 1220], ["oldtaun", 860, 1180], ["yescafe", 520, 940]].map(([n, x, y]) => { const m = el(`<div style="position:absolute;left:${x}px;top:${y}px;width:2px;height:2px"></div>`, pl), r = m.getBoundingClientRect(); return [n, r.left, r.top]; });
+  for (const [n, x, y] of spots.sort((a, b) => a[2] - b[2])) { el(`<div style="position:absolute;left:${x - 95}px;top:${y - 22}px;width:190px;height:44px;border-radius:50%;background:rgba(28,26,23,.28);filter:blur(9px)"></div>`, s); n === "yescafe" ? img(s, F, x, y + 40, 400, 0, "filter:none") : img(s, pk(n), x, y + 6, 235, 0, "filter:none"); }
+  say(s, "See where you stand.", 120, C.ink, 100, 50); say(s, "And where there's space.", 120, C.rust, 100, 160);
+}
+{
+  const s = scene(C.ink);
+  say(s, "Not just", 150, C.cream, 100, 90); say(s, "coffee.", 330, C.cream, 86, 220);
+  const card = (x, y, r, inner, label) => { const c = el(`<div style="position:absolute;left:${x}px;top:${y}px;width:400px;height:470px;border-radius:44px;background:${C.paper};border:14px solid ${C.rust};transform:perspective(1400px) rotateY(${r * 2}deg) rotate(${r}deg);box-shadow:0 40px 60px rgba(0,0,0,.5)">${inner}</div>`, s); el(`<div class="display" style="position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:54px;letter-spacing:-.03em;color:${C.ink}">${label}</div>`, c); };
+  card(180, 590, -7, `<svg width="372" height="360" viewBox="0 0 372 360"><circle cx="186" cy="180" r="112" fill="${C.ink}"/><path d="M186 68a112 112 0 0 1 0 224z" fill="${C.rust}"/><circle cx="186" cy="180" r="40" fill="${C.paper}"/></svg>`, "a logo");
+  card(740, 540, 3, `<svg width="372" height="360" viewBox="0 0 372 360"><rect x="82" y="46" width="208" height="288" fill="${C.rust}"/><circle cx="222" cy="136" r="54" fill="${C.cream}"/><path d="M82 334L186 190L290 334z" fill="${C.ink}"/><path d="M104 78H190M104 100H160" stroke="${C.cream}" stroke-width="10"/></svg>`, "a poster");
+  card(1310, 470, 8, `<svg width="372" height="360" viewBox="0 0 372 360"><g fill="none" stroke="${C.ink}" stroke-width="16" stroke-linecap="round"><path d="M122 210L96 332M250 210L276 332M140 210L150 316M232 210L222 316"/></g><path d="M110 50Q186 24 262 50L250 176H122z" fill="${C.rust}"/><rect x="96" y="176" width="180" height="40" rx="18" fill="${C.ink}"/></svg>`, "a chair");
+}
+expose({ seek() {} }, scenes.length, (t) => scenes.forEach((n, i) => { n.style.visibility = i === Math.min(scenes.length - 1, Math.floor(t)) ? "visible" : "hidden"; }));
+</script>

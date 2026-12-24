@@ -1,0 +1,364 @@
+<!doctype html><link rel="stylesheet" href="/kit/kit.css"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+#stage>div,#stage>svg{position:absolute}
+.full{left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+#world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#world svg{position:absolute;left:0;top:0;overflow:visible}
+#world text{font-family:Bricolage;font-weight:800;letter-spacing:-0.035em}
+#bag{position:absolute;left:0;top:0;transform-origin:0 0}
+.w{position:absolute;white-space:nowrap}
+#sample{position:absolute;font:600 32px Hanken;bottom:28px}
+.say{position:absolute;white-space:nowrap;line-height:1.02;transform-origin:0 50%}
+</style>
+<div id="stage"></div><script type="module">
+import gsap from "/node_modules/gsap/index.js";
+import { createBag } from "/kit/bag3d.js";
+import { C, el, lockup, rng, expose } from "/kit/kit.js";
+
+await Promise.all([document.fonts.load("800 400px Bricolage"), document.fonts.load("600 32px Hanken")]);
+
+const stage = document.querySelector("#stage");
+const K = 13;
+const O = { x: 480, y: 540 };
+const map = (x, y) => ({ x: O.x + (x - 50) * K, y: O.y - (y - 50) * K });
+const G = map(72, 74), P = map(30, 35.5);
+const LR = { x: 537, y: 483, r: 36 }, LD = { x: 426, y: 591, r: 34.5 };
+const BH = 300, BW = BH / 0.8, RR = 172;
+
+const dark = el(`<div class="full" style="background:${C.ink}"></div>`, stage);
+const say = (parent, html, size, color, x, y) => el(`<div class="say display" style="font-size:${size}px;color:${color};left:${x}px;top:${y}px">${html}</div>`, parent);
+const made = say(dark, "You designed<br>this.", 176, C.cream, 100, 350);
+const think = say(dark, "You think it looks", 112, C.cream, 100, 270);
+const word = say(dark, "premium.", 300, C.cream, 80, 420);
+
+const world = el(`<div id="world"></div>`, stage);
+const NS = "http://www.w3.org/2000/svg";
+const mk = (parent, tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
+const set = (n, attrs) => { for (const k in attrs) n.setAttribute(k, attrs[k]); };
+const back = mk(world, "svg", { width: 1, height: 1 });
+const box = mk(back, "rect", { x: 351, y: 411, width: 258, height: 258, rx: 48, fill: "none", stroke: C.ink, "stroke-width": 24 });
+const cross = mk(back, "path", { fill: "none", stroke: C.ink, opacity: 0.5 });
+const axis = (txt, x, y, anchor) => { const n = mk(back, "text", { x, y, "text-anchor": anchor, "font-size": 92, fill: C.ink }); n.textContent = txt; return n; };
+const axes = [axis("cheap", -412, 512, "start"), axis("premium", 1372, 512, "end"), axis("modern", 448, 108, "end"), axis("traditional", 512, 1052, "start")];
+const dotsG = mk(back, "g", { stroke: C.ink, "stroke-linecap": "round" });
+const arrow = mk(back, "path", { fill: "none", stroke: C.rust });
+const head = mk(back, "path", { fill: C.rust, stroke: C.rust, "stroke-linejoin": "round" });
+const flood = mk(back, "circle", { fill: C.rust, r: 0 });
+const ring = mk(back, "circle", { fill: "none", stroke: C.rust });
+const dotsTop = mk(back, "g", { stroke: C.ink, "stroke-linecap": "round" });
+const shadow = mk(back, "ellipse", { fill: "#000", style: "filter:blur(9px)" });
+const logoDot = mk(back, "circle", { fill: C.ink, r: 0 });
+const guessL = mk(back, "text", { "font-size": 88, fill: C.rust }); guessL.textContent = "Your guess";
+const seeL = mk(back, "g", { fill: C.ink, "font-size": 72, "text-anchor": "end" });
+["What people", "see"].forEach((s, i) => { mk(seeL, "text", { x: 0, y: i * 76 }).textContent = s; });
+
+const canvas = document.createElement("canvas");
+canvas.id = "bag";
+world.append(canvas);
+const bag = await createBag({ canvas, size: 1200 });
+canvas.style.width = canvas.style.height = BW + "px";
+
+const over = el(`<div class="full"></div>`, stage);
+const num = el(`<div style="position:absolute;left:0;top:0;width:0;height:0"><div style="position:absolute;left:0;top:0;display:flex;align-items:baseline;gap:30px;white-space:nowrap;transform:translate(-50%,-50%)"><div class="display" id="n57" style="font-size:230px;line-height:.8;color:${C.rust};font-variant-numeric:tabular-nums;-webkit-text-stroke:18px ${C.paper};paint-order:stroke fill">57</div><div class="display" id="apart" style="font-size:80px;color:${C.ink};-webkit-text-stroke:14px ${C.paper};paint-order:stroke fill">points apart</div></div></div>`, over);
+const n57 = num.querySelector("#n57"), apart = num.querySelector("#apart");
+const put = say(over, "So you put<br>it here.", 96, C.ink, 1452, 128);
+const real = say(over, "Then real people<br>place it.", 104, C.ink, 1080, 650);
+const gap = say(over, "This is<br>the gap.", 230, C.ink, 1070, 190);
+const saw = el(`<div class="w display" style="font-size:170px;color:${C.cream};left:100px;top:230px">They saw</div>`, over);
+const cheap = el(`<div class="w display" style="color:${C.cream};left:0;top:0;line-height:1">cheap.</div>`, over);
+const sample = el(`<div id="sample">Sample data</div>`, over);
+const lk = lockup(stage);
+const mRing = lk.root.querySelector(".m-ring");
+const tag = el(`<div class="display" style="position:absolute;left:0;top:780px;width:1920px;text-align:center;font-size:82px;color:${C.ink};white-space:nowrap">See how people really see your design.</div>`, stage);
+
+const fit = (n, width) => { n.style.fontSize = "400px"; const s = (400 * width) / n.offsetWidth; n.style.fontSize = s + "px"; return s; };
+fit(word, 1100);
+fit(gap, 790);
+gap.style.transformOrigin = "50% 50%";
+fit(cheap, 1100);
+cheap.style.left = "80px";
+cheap.style.top = "430px";
+
+const E = (name) => gsap.parseEase(name);
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const ramp = (t, a, b, ease = "none") => E(ease)(clamp((t - a) / (b - a)));
+const lerp = (a, b, k) => a + (b - a) * k;
+const mix = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });
+const kick = (t, at, amp, freq = 9, decay = 7) => (t < at ? 0 : amp * Math.exp(-(t - at) * decay) * Math.sin((t - at) * freq * Math.PI * 2));
+const TIMES = [[0, -1], [2.9, 1.9], [5.7, 2.7], [6, 3], [7.4, 4.4], [8.75, 4.45], [9, 4.5], [9.6, 5.1], [10.38, 5.38], [14.4, 9.4], [15.62, 9.62], [16, 10], [22, 16]];
+const oldTime = (n) => { const i = Math.max(1, TIMES.findIndex((p) => p[0] >= n)); const [a, x] = TIMES[i - 1], [b, y] = TIMES[i]; return lerp(x, y, (n - a) / (b - a)); };
+const camMix = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: a.z * Math.pow(b.z / a.z, k), r: lerp(a.r, b.r, k) });
+const camAt = (sx, sy, w, z, r = 0) => {
+  const c = Math.cos((-r * Math.PI) / 180), s = Math.sin((-r * Math.PI) / 180), dx = (sx - 960) / z, dy = (sy - 540) / z;
+  return { x: w.x - (c * dx - s * dy), y: w.y - (s * dx + c * dy), z, r };
+};
+
+const U = (() => { const d = Math.hypot(P.x - G.x, P.y - G.y); return { x: (P.x - G.x) / d, y: (P.y - G.y) / d }; })();
+const A = { x: G.x + U.x * (RR + 16), y: G.y + U.y * (RR + 16) };
+const B = { x: P.x - U.x * 150, y: P.y - U.y * 150 };
+const drawP = (t) => ramp(t, 7.25, 9.0, "sine.inOut");
+
+const R = rng(11);
+const N = 66;
+const dots = Array.from({ length: N }, (_, i) => {
+  const a = i * ((Math.PI * 2) / N) + (R() - 0.5) * 0.06;
+  const layer = i % 3;
+  const ax = [146, 205, 262][layer] + (R() - 0.5) * 26, by = [192, 232, 266][layer] + (R() - 0.5) * 16;
+  const end = { x: P.x + Math.cos(a) * ax, y: P.y + Math.sin(a) * by };
+  const k = (i * 29) % N;
+  const cr = 185 * Math.sqrt((k + 0.5) / N), ca = k * 2.39996;
+  const cl = { x: P.x + Math.cos(ca) * cr * 1.15, y: P.y + Math.sin(ca) * cr };
+  const spread = 78 + 160 * ((i * 0.618034) % 1) + (R() - 0.5) * 6;
+  const sa = ((spread > 190 ? spread + 30 : spread) * Math.PI) / 180;
+  const from = { x: P.x + Math.cos(sa) * 1380, y: P.y + Math.sin(sa) * 1380 };
+  return { end, cl, from, r: 11 + R() * 6, t0: 4.5 + R() * 0.45, ph: R() * 6.28, puller: i % 3 !== 1, pa: R() * 6.28, lag: R() * 0.12, s: Math.pow(((i * 7) % 22) / 22, 1.3) * 0.82 };
+});
+const nodes = dots.map(() => [mk(dotsG, "line"), mk(dotsTop, "line")]);
+
+function bagWorld(t) {
+  const j1 = ramp(t, 5.72, 5.86, "power3.out") * 62, j2 = ramp(t, 6.02, 6.16, "power3.out") * 70;
+  const start = { x: G.x + U.x * (j1 + j2), y: G.y + U.y * (j1 + j2) };
+  const h = ramp(t, 6.25, 7.0, "back.out(1.15)");
+  return mix(start, P, h);
+}
+
+function dotPos(d, t, n) {
+  const inK = ramp(t, d.t0, d.t0 + 0.55, "power3.out");
+  let p = mix(d.from, d.cl, inK);
+  p.x += Math.sin(n * 7 + d.ph) * 7;
+  p.y += Math.cos(n * 6 + d.ph * 2) * 7;
+  if (d.puller) {
+    const w = ramp(t, 5.38 + d.lag, 5.7 + d.lag * 0.5, "power3.inOut");
+    const b = bagWorld(t);
+    const edge = { x: b.x + U.x * 80, y: b.y + U.y * 110 };
+    const along = mix(edge, P, d.s);
+    const grip = { x: along.x + Math.cos(d.pa) * lerp(48, 16, d.s), y: along.y + Math.sin(d.pa) * lerp(52, 16, d.s) };
+    p = mix(p, grip, w);
+  }
+  const f = ramp(t, 6.45 + d.lag * 0.8, 7.0 + d.lag * 0.3, "back.out(1.4)");
+  p = mix(p, d.end, f);
+  p.x += Math.sin(n * 5 + d.ph) * 4 * clamp(f);
+  p.y += Math.cos(n * 4.3 + d.ph * 2) * 4 * clamp(f);
+  const rip = kick(t, 9.0, 0.16, 2.2, 5) + kick(n, 15.0, 0.1, 2.4, 6);
+  p.x += (p.x - P.x) * rip;
+  p.y += (p.y - P.y) * rip;
+  return mix(p, LD, ramp(t, 12.42 + d.lag, 12.82 + d.lag, "power3.in"));
+}
+
+function camera(t, n) {
+  const hero = camAt(1540, 604, G, 3.06);
+  let cam = camAt(1540, 604, G, 2.84 + ramp(n, 4.5, 4.68, "back.out(3)") * 0.06 + ramp(t, 2.62, 3.0, "power2.in") * 0.12);
+  if (t >= 3.0) {
+    const mapCam = { x: O.x, y: O.y, z: 1, r: 0 };
+    cam = camMix(hero, mapCam, ramp(t, 3.0, 3.75, "expo.out"));
+    cam = camMix(cam, { x: O.x - 14, y: O.y + 6, z: 1.04, r: -0.9 }, ramp(t, 5.55, 6.3, "power2.inOut"));
+    cam = camMix(cam, { x: O.x, y: O.y, z: 1, r: 0 }, ramp(t, 6.4, 7.0, "power2.inOut"));
+  }
+  if (t >= 6.98) {
+    const p = drawP(t);
+    const ride = camAt(960, 540, mix(G, P, lerp(0.36, 0.6, p)), lerp(1.62, 1.48, p), lerp(25, 17, p));
+    cam = camMix(cam, ride, ramp(t, 7.0, 7.42, "power3.inOut"));
+    const hit = camAt(465, 540, { x: 418, y: 528 }, 1.0);
+    cam = camMix(cam, hit, ramp(t, 8.55, 9.02, "power3.inOut"));
+    cam = camMix(cam, camAt(560, 570, P, 1.42, -3), ramp(t, 9.62, 10.0, "power3.in"));
+  }
+  if (t >= 10.0) {
+    const slump = camAt(1520, 490 + ramp(t, 11.5, 11.7, "back.out(2)") * 70, P, 2.28 + ramp(t, 11.0, 11.16, "back.out(3)") * 0.1 + ramp(t, 11.5, 11.68, "back.out(3)") * 0.12);
+    cam = camMix(camAt(560, 570, P, 1.42, -3), slump, ramp(t, 10.0, 10.48, "expo.out"));
+    cam = camMix(cam, { x: 960, y: 540, z: 1, r: 0 }, ramp(t, 12.04, 12.56, "power3.inOut"));
+  }
+  return cam;
+}
+
+function after(n) {
+  const t = oldTime(n);
+  const cam = camera(t, n);
+  const sh = kick(t, 1.0, 26, 11, 9) + kick(n, 4.5, 24, 11, 9) + kick(n, 15.0, 10, 11, 10) + kick(t, 11.0, 12, 11, 10) + kick(t, 11.5, 20, 10, 9) + kick(t, 4.0, 10, 12, 10) + kick(t, 10.5, 34, 11, 8) + kick(t, 7.0, 8, 10, 9);
+  const rad = (cam.r * Math.PI) / 180, cs = Math.cos(rad), sn = Math.sin(rad);
+  const toScreen = (w) => ({ x: 960 + cam.z * (cs * (w.x - cam.x) - sn * (w.y - cam.y)), y: 540 + sh + cam.z * (sn * (w.x - cam.x) + cs * (w.y - cam.y)) });
+  const toWorld = (p) => { const dx = (p.x - 960) / cam.z, dy = (p.y - 540 - sh) / cam.z; return { x: cam.x + cs * dx + sn * dy, y: cam.y - sn * dx + cs * dy }; };
+  world.style.transform = `translate(960px,${540 + sh}px) rotate(${cam.r}deg) scale(${cam.z}) translate(${-cam.x}px,${-cam.y}px)`;
+  const z = cam.z;
+
+  const iris = ramp(t, 3.0, 3.42, "power3.inOut");
+  const gs = toScreen(G);
+  const clip = `circle(${lerp(1900, 0, iris)}px at ${gs.x}px ${gs.y}px)`;
+  dark.style.clipPath = clip;
+  dark.style.display = t < 3.43 ? "block" : "none";
+  const madeIn = ramp(n, 0.3, 0.75, "power3.out"), madeOut = ramp(n, 3.78, 4.0, "power2.in");
+  made.style.opacity = ramp(n, 0.3, 0.6) * (1 - madeOut);
+  made.style.transform = `translate(${-madeOut * 120}px,${(1 - madeIn) * 50 + sh}px)`;
+  const thinkIn = ramp(n, 4.0, 4.28, "back.out(1.6)");
+  think.style.opacity = ramp(n, 4.0, 4.14);
+  think.style.transform = `translate(${(1 - thinkIn) * -90}px,${sh}px)`;
+  const wIn = ramp(n, 4.3, 4.5, "power4.in"), wSet = kick(n, 4.5, 0.045, 4.5, 8);
+  word.style.opacity = ramp(n, 4.3, 4.42);
+  word.style.transform = `translateY(${lerp(120, 0, wIn) + sh}px) scale(${lerp(1.07, 1, wIn) - wSet + kick(n, 5.0, 0.022, 3, 8) + kick(n, 5.5, 0.022, 3, 8)})`;
+
+  const morph = ramp(t, 12.3, 12.95, "expo.inOut");
+  const crossK = ramp(t, 12.3, 12.92, "expo.inOut");
+  const L = t < 4 ? 3200 * ramp(t, 3.33, 3.75, "power3.out") : crossK >= 1 ? 129 : Math.exp(lerp(Math.log(3200), Math.log(129), crossK));
+  set(cross, { d: `M480 ${540 - L}V${540 + L}M${480 - L} 540H${480 + L}`, "stroke-width": lerp(9 / z, 13.5, crossK) });
+  cross.style.display = t < 3.33 ? "none" : "";
+  cross.setAttribute("opacity", 0.5 - 0.3 * ramp(t, 8.7, 9.0) * (1 - ramp(t, 9.62, 9.9)));
+  const wordsOn = t > 3.38 && t < 7.3;
+  axes.forEach((n) => { n.style.display = wordsOn ? "" : "none"; n.setAttribute("opacity", ramp(t, 3.38, 3.6) * (1 - ramp(t, 6.98, 7.14))); });
+
+  const stampK = ramp(t, 3.76, 4.0, "power4.in");
+  const ringK = ramp(t, 12.48, 12.96, "back.out(1.7)");
+  const rc = mix(G, LR, ringK);
+  const pop = kick(t, 4.0, 0.07, 4, 8) + kick(t, 12.5, 0.55, 3, 8) * (1 - ringK) + kick(n, 8.0, 0.08, 3, 7) + kick(n, 8.5, 0.05, 3, 7) + kick(n, 14.5, 0.09, 3, 6) + kick(n, 15.0, 0.13, 3, 6);
+  const rr = lerp(RR * lerp(2.3, 1, stampK) * (1 + pop), LR.r, ringK);
+  const circ = 2 * Math.PI * rr;
+  const rw = ringK >= 1 ? 18 : lerp((13 + 9 * ramp(t, 7.0, 7.3) * (1 - ramp(t, 8.68, 9.1))) / z * (1 + (1 - stampK)), 18, clamp(ringK));
+  const inFlood = t > 10 && t < 12.5;
+  set(ring, { "stroke-dashoffset": -5 * (13.5 / 75.398) * circ * ramp(t, 13.45, 14.25, "power3.inOut") - (13.5 / 75.398) * circ * (ramp(n, 8.0, 8.22, "power3.inOut") + ramp(n, 8.5, 8.72, "power3.inOut")) * (1 - ringK), cx: rc.x, cy: rc.y, r: rr, "stroke-width": rw, "stroke-dasharray": `${(8 / 75.398) * circ} ${(5.5 / 75.398) * circ}`, stroke: inFlood ? C.cream : C.rust, opacity: ramp(t, 3.76, 3.9) });
+  ring.style.display = t < 3.76 ? "none" : "";
+
+  const gOn = ramp(n, 8.7, 8.95, "back.out(2)") * (1 - ramp(t, 7.02, 7.2));
+  set(guessL, { x: G.x + RR + 36 + (1 - ramp(n, 8.7, 8.95, "power3.out")) * 90, y: G.y + 30, opacity: clamp(gOn) });
+  const sOn = ramp(n, 10.55, 10.75, "power3.out") * (1 - ramp(t, 7.05, 7.25));
+  seeL.setAttribute("opacity", sOn);
+  seeL.setAttribute("transform", `translate(${P.x - 286 + (1 - sOn) * -60},${P.y + 66})`);
+
+  dots.forEach((d, i) => {
+    const show = t > d.t0 && t < 12.86 + d.lag;
+    const back1 = t > 6.2 && t < 7.2 ? 1 / 90 : 1 / 45;
+    const p = dotPos(d, t, n), q = dotPos(d, oldTime(n - back1), n - back1);
+    const shrink = 1 - 0.6 * ramp(t, 12.5, 12.9);
+    for (const [n, on] of [[nodes[i][0], t <= 12.44], [nodes[i][1], t > 12.44]]) {
+      n.style.display = show && on ? "" : "none";
+      set(n, { x1: q.x, y1: q.y, x2: p.x + 0.01, y2: p.y, "stroke-width": d.r * 2 * shrink });
+    }
+  });
+
+  const ap = drawP(t);
+  const tip = mix(A, B, ap);
+  const aOn = t > 7.25 && t < 12.3;
+  head.style.display = aOn ? "" : "none";
+  const aw = 40 / Math.max(1, z * 0.62), hs = 108 / Math.max(1, z * 0.62);
+  const hk = clamp((Math.hypot(tip.x - A.x, tip.y - A.y) + 30) / hs);
+  const hl = hs * hk;
+  const base = { x: tip.x - U.x * hl, y: tip.y - U.y * hl };
+  arrow.style.display = aOn && hk >= 1 ? "" : "none";
+  const grow = ramp(t, 7.25, 7.42, "back.out(2)");
+  set(arrow, { d: `M${A.x} ${A.y}L${base.x} ${base.y}`, "stroke-width": aw });
+  set(head, { d: `M${tip.x} ${tip.y}L${base.x - U.y * hl * 0.62 * grow} ${base.y + U.x * hl * 0.62 * grow}L${base.x + U.y * hl * 0.62 * grow} ${base.y - U.x * hl * 0.62 * grow}Z`, "stroke-width": 8 / z });
+
+  let fr = 0, fc = P;
+  if (t >= 10.0 && t < 12.18) fr = lerp(0, 2500, ramp(t, 10.0, 10.36, "power2.in")) / z;
+  else if (t >= 12.18 && t < 12.62) {
+    const k = ramp(t, 12.18, 12.5, "power2.inOut");
+    fc = t >= 12.5 ? rc : G;
+    fr = t >= 12.5 ? rr * (1 - ramp(t, 12.5, 12.6, "power2.in")) : lerp(2900 / z, rr, k);
+  }
+  set(flood, { cx: fc.x, cy: fc.y, r: Math.max(0, fr) });
+
+  const fall = 1 - ramp(t, 0, 1.0, "power2.in");
+  let b = bagWorld(t);
+  const toDot = ramp(t, 12.34, 12.86, "power3.inOut");
+  b = mix(b, LD, toDot);
+  const bs = lerp(1, 0.2, toDot);
+  const lift = t < 1 ? (fall * 500 + (1 - ramp(n, 0.85, 1.4, "sine.out")) * 900) / cam.z : 0;
+  const bx = b.x, by = b.y - lift;
+  canvas.style.transform = `translate(${bx - (BW * bs) / 2}px,${by - (BW * bs) / 2}px) scale(${bs})`;
+  canvas.style.opacity = 1 - ramp(toDot, 0.7, 0.9);
+  canvas.style.display = toDot < 0.9 ? "block" : "none";
+
+  const land = t < 1 ? 0 : 0.15 * Math.exp(-(t - 1) * 8) * Math.cos((t - 1) * 17);
+  const stretch = t < 1 ? -0.07 * ramp(t, 0.35, 0.95) : 0;
+  const slumpK = ramp(t, 10.42, 10.52, "power2.in");
+  let ry = lerp(-3.6, -0.55, ramp(t, 0, 1.12, "power2.out"));
+  if (t > 1.12) ry = lerp(-0.55, -0.72, ramp(n, 2.12, 3.0, "sine.inOut")) + 1.45 * ramp(n, 3.0, 3.75, "power3.inOut") - 0.5 * ramp(n, 4.9, 5.5, "power2.inOut");
+  ry = lerp(ry, -0.28, ramp(n, 5.6, 6.6, "power2.inOut"));
+  ry += 0.22 * (ramp(n, 7.5, 8.0, "power2.inOut") - ramp(n, 8.4, 8.9, "power2.inOut"));
+  if (t >= 10) ry = lerp(0.75, -0.2, ramp(t, 10.0, 10.55, "power3.out")) + ramp(t, 10.55, 11.5, "sine.inOut") * 0.42 - ramp(t, 11.5, 12.15, "power2.inOut") * 0.3;
+  let rz = 0.3 * fall + kick(t, 1.0, 0.075, 3, 5) + kick(t, 4.0, 0.05, 3.5, 6);
+  const lean = ramp(t, 5.72, 5.86) * (1 - ramp(t, 6.85, 7.1));
+  rz += lean * 0.2 + kick(t, 5.72, 0.1, 3.5, 6) + kick(t, 6.02, 0.12, 3.5, 6) - ramp(t, 6.3, 6.6) * (1 - ramp(t, 6.8, 7.0)) * 0.12 + kick(t, 7.0, 0.14, 2.6, 5);
+  rz += slumpK * 0.1 + ramp(t, 11.0, 11.16, "back.out(3)") * 0.07 + ramp(t, 11.5, 11.68, "back.out(2.6)") * 0.2;
+  let squash = land + stretch + kick(n, 4.5, 0.07, 3, 7) + kick(n, 5.0, 0.03, 3, 7) + kick(n, 5.5, 0.03, 3, 7) + kick(n, 8.0, 0.05, 3, 7) + kick(n, 8.5, 0.035, 3, 7) + kick(t, 4.0, 0.07, 3, 8) + kick(t, 7.0, 0.1, 3, 7) + kick(t, 9.0, 0.06, 3, 7);
+  squash += kick(n, 15.0, 0.07, 3, 7) + ramp(t, 9.62, 9.92, "power2.in") * (1 - ramp(t, 10.0, 10.2)) * 0.12;
+  squash += slumpK * 0.11 + kick(t, 10.5, 0.1, 3.2, 7) + ramp(t, 11.5, 11.64, "back.out(2.5)") * 0.09 + kick(t, 11.0, 0.08, 3.2, 7) + kick(t, 11.5, 0.09, 3, 6);
+  const rx = 0.05 + 0.3 * fall + slumpK * 0.16;
+  bag.render({ rx, ry, rz, squash });
+
+  const air = t < 1 ? 1 - fall : 1;
+  set(shadow, { cx: bx, cy: by + BH / 2 - 2, rx: BH * 0.34 * lerp(0.5, 1, air) * bs, ry: 13 * bs, opacity: (t < 3 ? 0.55 : 0.2) * air * (1 - ramp(t, 12.3, 12.5)) });
+
+  const dk = ramp(t, 12.72, 12.98, "back.out(2.6)");
+  const hop = t < 13.75 || t > 14.2 ? 0 : Math.sin(((t - 13.75) / 0.45) * Math.PI);
+  set(logoDot, { cx: LD.x, cy: LD.y - hop * 34, r: LD.r * dk * (1 + hop * 0.12) });
+  logoDot.style.display = t > 12.72 ? "" : "none";
+  const bk = ramp(t, 12.72, 13.3, "power2.inOut");
+  const per = 4 * (258 - 96) + 2 * Math.PI * 48;
+  set(box, { "stroke-dasharray": `${per * bk} ${per}`, opacity: bk > 0 ? 1 : 0 });
+  if (bk >= 1) box.removeAttribute("stroke-dasharray");
+  box.style.display = t > 12.72 ? "" : "none";
+
+  const out = ramp(t, 9.92, 10.0, "power2.in");
+  const count = Math.round(57 * drawP(t));
+  n57.textContent = count;
+  const big = ramp(t, 8.72, 9.0, "power3.in");
+  const nx = lerp(1520, 1465, big), ny = lerp(900, 850, big);
+  const ns = ramp(t, 7.3, 7.55, "back.out(1.8)") + kick(t, 9.0, 0.1, 3, 7) + kick(n, 15.0, 0.08, 3, 7) - out * 0.4;
+  num.style.transform = `translate(${nx + (1 - ramp(t, 7.3, 7.6, "power3.out")) * 500}px,${ny + sh}px) scale(${Math.max(0, ns)})`;
+  num.style.display = t > 7.3 && t < 9.97 ? "block" : "none";
+  apart.style.opacity = ramp(t, 7.45, 7.6);
+
+  const gapIn = ramp(n, 13.86, 14.0, "power4.in"), gapOut = ramp(n, 15.76, 15.96, "power3.in");
+  gap.style.display = n > 13.86 && n < 15.96 ? "block" : "none";
+  gap.style.opacity = ramp(n, 13.86, 13.96) * (1 - gapOut);
+  gap.style.transform = `translate(${gapOut * 300}px,${sh}px) scale(${lerp(1.08, 1, gapIn) - kick(n, 14.0, 0.05, 4.5, 8) + kick(n, 15.0, 0.03, 3, 7)})`;
+
+  const putIn = ramp(n, 7.02, 7.24, "back.out(1.7)"), putOut = ramp(n, 8.55, 8.72, "power2.in");
+  put.style.display = n > 7.02 && n < 8.72 ? "block" : "none";
+  put.style.opacity = ramp(n, 7.02, 7.14) * (1 - putOut);
+  put.style.transform = `translate(${(1 - putIn) * 60}px,${sh - putOut * 50}px)`;
+
+  const realIn = ramp(n, 9.0, 9.24, "back.out(1.6)"), realOut = ramp(n, 10.45, 10.65, "power2.in");
+  real.style.display = n > 9.0 && n < 10.65 ? "block" : "none";
+  real.style.opacity = ramp(n, 9.0, 9.14) * (1 - realOut);
+  real.style.transform = `translate(${(1 - realIn) * 120 + realOut * 80}px,${sh}px)`;
+
+  const suck = ramp(t, 11.96, 12.2, "power3.in");
+  const tgt = toScreen(G);
+  const suckT = (n, scale, extra = "") => {
+    const cx = n.offsetLeft + n.offsetWidth / 2, cy = n.offsetTop + n.offsetHeight / 2;
+    n.style.transform = `translate(${(tgt.x - cx) * suck}px,${(tgt.y - cy) * suck + sh * (1 - suck)}px) scale(${scale * (1 - suck)}) ${extra}`;
+  };
+  suckT(saw, 1, `translateX(${(1 - ramp(t, 10.3, 10.48, "back.out(1.6)")) * -1100}px)`);
+  saw.style.display = t > 10.3 && t < 12.19 ? "block" : "none";
+  const slam = ramp(t, 10.34, 10.5, "power4.in");
+  suckT(cheap, lerp(2.6, 1, slam) - kick(t, 10.5, 0.06, 4, 8) + ramp(t, 11.0, 11.14, "back.out(3)") * 0.014 - ramp(t, 11.5, 11.56) * (1 - ramp(t, 11.56, 11.8, "power2.out")) * 0.04);
+  cheap.style.opacity = ramp(t, 10.34, 10.42);
+  cheap.style.display = t > 10.34 && t < 12.19 ? "block" : "none";
+
+  const onRust = t >= 10.3 && t < 12.42;
+  sample.style.display = t > 3.4 && t < 12.5 ? "block" : "none";
+  sample.style.color = onRust ? C.cream : C.muted;
+  sample.style.left = onRust ? "40px" : "auto";
+  sample.style.right = onRust ? "auto" : "40px";
+
+  const done = t >= 14.3;
+  lk.root.style.display = t >= 13.0 ? "block" : "none";
+  lk.mark.style.visibility = done ? "visible" : "hidden";
+  world.style.display = done ? "none" : "block";
+  lk.word.style.clipPath = t < 13.9 ? "inset(-60px -60px -70px -60px)" : "none";
+  lk.chars.forEach((c, i) => {
+    const k = ramp(t, 13.0 + i * 0.05, 13.45 + i * 0.05, "back.out(1.5)");
+    c.style.transform = k >= 1 ? "none" : `translateY(${(1 - k) * 390}px)`;
+  });
+  const tagIn = ramp(n, 19.9, 20.25, "power3.out"), tagOut = ramp(n, 21.5, 21.76, "power2.in");
+  tag.style.display = n > 19.9 && n < 21.76 ? "block" : "none";
+  tag.style.opacity = ramp(n, 19.9, 20.1) * (1 - tagOut);
+  tag.style.transform = `translateY(${(1 - tagIn) * 60 + tagOut * 30}px)`;
+  const spin = ramp(n, 20.6, 21.3, "power2.inOut");
+  if (spin > 0 && spin < 1) mRing.setAttribute("stroke-dashoffset", -spin * 75.398);
+  else mRing.removeAttribute("stroke-dashoffset");
+}
+
+const tl = gsap.timeline({ paused: true });
+tl.to({}, { duration: 22 });
+expose(tl, 22, after);
+</script>

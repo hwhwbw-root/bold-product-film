@@ -1,0 +1,7 @@
+@font-face { font-family: Bricolage; src: url(/assets/bricolage-grotesque-latin-var.woff2); font-weight: 200 800; }
+@font-face { font-family: Hanken; src: url(/assets/hanken-grotesk-latin-var.woff2); font-weight: 100 900; }
+:root { --paper: #faf7f2; --ink: #1c1a17; --rust: #b4441f; --rust2: #963717; --muted: #5f5a52; --line: #e4ded3; --surface: #fffdf9; --tint: #f2ece2; --cream: #ffe4d7; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: Hanken, sans-serif; }
+#stage { position: absolute; inset: 0; overflow: hidden; }
+.display { font-family: Bricolage; font-weight: 800; letter-spacing: -0.05em; line-height: 0.9; }
