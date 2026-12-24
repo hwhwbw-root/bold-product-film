@@ -1,6 +1,8 @@
 # Bold product film
 
-A skill for Claude Code that makes short, bold product and launch films from code: huge type, one idea per shot, a 3D product with weight, original music that lands on the picture, and real recorded clicks. It was built while making the films for Tanggap (tanggap.app).
+A skill for Claude Code that makes short, bold product and launch films from code: huge type, one idea per shot, a 3D product with weight, original music that lands on the picture, and real recorded clicks.
+
+**This is just a fun skill.** I picked it up while doing my final-year project, [Tanggap](https://tanggap.app), when I needed a video for it and got a bit carried away. It's not a serious product, so use it, change it and have fun with it.
 
 ![Storyboard](examples/tanggap-storyboard.png)
 
