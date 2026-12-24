@@ -29,7 +29,7 @@ It was made and tested on Windows. The picture part should work on Mac and Linux
 
 ## Good to know
 - The notes describe one person's taste ("the user liked", "the user rejected"). Change them to match yours.
-- `examples/` is for reading. Those files need the Tanggap project to run. Start from `starter/` instead.
+- You don't need Tanggap to use this skill. `examples/` just shows code from the original film, so you can read it but not run it. To make your own video, start from `starter/`.
 - The coffee brands in the storyboard are parodies made for coursework. Do not reuse them in an advert.
 - Check the licence of any song or sound before you post a film.
 
