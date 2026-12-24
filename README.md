@@ -15,6 +15,9 @@ A skill for Claude Code that makes short, bold product and launch films from cod
 2. Start a new Claude Code session.
 3. Ask for something like "make a 15 second launch film for my product", or type `/bold-product-film`.
 
+## Make it yours
+The colours, fonts and coffee bag are just the defaults from Tanggap. Tell Claude your brand colours, font and product, or change them in `starter/kit/`. What stays is the style: big words, one idea per shot, and a pause to read.
+
 ## What you need
 **For the picture:** Node.js, and ffmpeg on your PATH. Inside a copy of `starter/`:
 
